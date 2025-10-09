@@ -1,12 +1,10 @@
 // src/routes/AppRoutes.tsx
 import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
-import { useSetAtom } from 'jotai';
-import UPeULanding from '../pages/Loading/LandingPage';
-import LoginForm from '../features/auth/LoginForm';
-import RegisterForm from '../features/auth/RegisterForm';
-import UPeUDashboard from '../features/auth/bienbenida';
-import { initializeAuthAtom } from '../utils/atoms/authuser';
+import { LandingPage } from '../features/landing';
+import { LoginForm, RegisterForm, WelcomePage } from '../features/auth';
+import { CategoriesPage, UsersPage } from '../features/Administrador';
+import { useInitializeAuth } from '../hooks/useInitializeAuth';
+import { useTokenRefresh } from '../hooks/useTokenRefresh';
 import ProtectedRoute from './ProtectedRoute';
 
 function LoginFormWrapper() {
@@ -30,23 +28,39 @@ function RegisterFormWrapper() {
 }
 
 export default function AppRoutes() {
-  const initializeAuth = useSetAtom(initializeAuthAtom);
-
-  useEffect(() => {
-    initializeAuth();
-  }, [initializeAuth]);
+  // Inicializar el estado desde localStorage
+  useInitializeAuth();
+  
+  // Iniciar sistema de renovación automática de tokens
+  useTokenRefresh();
 
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<UPeULanding />} />
+        <Route path="/" element={<LandingPage />} />
         <Route path="/log" element={<LoginFormWrapper />} />
         <Route path="/register" element={<RegisterFormWrapper />} />
         <Route
           path="/portal"
           element={
             <ProtectedRoute>
-              <UPeUDashboard />
+              <WelcomePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/categories"
+          element={
+            <ProtectedRoute>
+              <CategoriesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute>
+              <UsersPage />
             </ProtectedRoute>
           }
         />

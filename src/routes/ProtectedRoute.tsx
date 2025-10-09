@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useAtomValue } from 'jotai';
-import { accessTokenAtom } from '../utils/atoms/authuser';
+import { useAppSelector } from '../redux/hooks';
 import { Navigate } from 'react-router-dom';
 
 interface ProtectedRouteProps {
@@ -8,7 +7,7 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const token = useAtomValue(accessTokenAtom);
+  const token = useAppSelector((state) => state.auth.accessToken);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [graceToken, setGraceToken] = useState<string | null>(null);
 

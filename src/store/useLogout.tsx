@@ -1,19 +1,16 @@
-import { useSetAtom } from 'jotai';
-import { accessTokenAtom, refreshTokenAtom, userAtom } from '../utils/atoms/authuser';
-import { logout } from '../services/authService';
+import { useAppDispatch } from '../redux/hooks';
+import { logout as logoutAction } from '../redux/slices/authSlice';
+import { clearUser } from '../redux/slices/userSlice';
+import { logout } from '../features/auth/services';
 
 export function useLogout() {
-  const setAccessToken = useSetAtom(accessTokenAtom);
-  const setRefreshToken = useSetAtom(refreshTokenAtom);
-  const setUser = useSetAtom(userAtom);
+  const dispatch = useAppDispatch();
 
   return async (refreshTokenValue: string) => {
     await logout(refreshTokenValue);
-    setAccessToken(null);
-    setRefreshToken(null);
-    setUser(null);
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('user');
+    
+    // Limpiar estado de Redux (esto también limpiará localStorage)
+    dispatch(logoutAction());
+    dispatch(clearUser());
   };
 }

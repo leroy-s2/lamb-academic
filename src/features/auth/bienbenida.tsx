@@ -1,11 +1,11 @@
-import React from 'react';
-import { useAtom } from 'jotai';
-import { userAtom } from '../../utils/atoms/authuser'; // Ajusta la ruta según tu estructura
-import { logout } from '../../services/authService'; // Ajusta la ruta según tu estructura
+import { useAppSelector } from '../../redux/hooks';
+import { logout } from './services'; // Usar servicio de la feature auth
+import { useNavigate } from 'react-router-dom';
 
 const icons = [
   {
     label: 'TABLA Categorias(prueba)',
+    route: '/admin/categories',
     svg: (
       <svg width={60} height={60} fill="none" viewBox="0 0 60 60">
         <rect width="60" height="60" rx="8" fill="none" />
@@ -18,7 +18,8 @@ const icons = [
 ];
 
 export default function UPeULanding() {
-  const [user] = useAtom(userAtom);
+  const user = useAppSelector((state) => state.user.currentUser);
+  const navigate = useNavigate();
 
   const handleLogout = async () => {
     try {
@@ -37,6 +38,10 @@ export default function UPeULanding() {
       // 🔥 Fuerza recarga total hacia el login (como un F5)
       window.location.href = '/log';
     }
+  };
+
+  const handleIconClick = (route: string) => {
+    navigate(route);
   };
 
   // Construye el nombre y avatar dinámicamente
@@ -59,11 +64,12 @@ export default function UPeULanding() {
 
       <div className="relative flex-1 flex flex-col items-start pt-16 pl-16 z-10">
         <div className="flex flex-wrap justify-start gap-10 mt-4">
-          {icons.map(({ label, svg }) => (
+          {icons.map(({ label, svg, route }) => (
             <div
               key={label}
-              className="w-44 h-44 bg-[#232F3E]/80 rounded-md flex flex-col items-center justify-center transition hover:scale-105 shadow-lg"
+              className="w-44 h-44 bg-[#232F3E]/80 rounded-md flex flex-col items-center justify-center transition hover:scale-105 shadow-lg cursor-pointer"
               style={{ minWidth: 170 }}
+              onClick={() => handleIconClick(route)}
             >
               <div>{svg}</div>
               <span className="mt-4 text-white text-center font-bold text-base tracking-wide">
@@ -113,12 +119,6 @@ export default function UPeULanding() {
             (Cambiar contraseña..)
           </button>
         </div>
-
-        <img
-          src="https://upload.wikimedia.org/wikipedia/commons/9/98/Adventist_symbol.svg"
-          alt="Logo Adventista"
-          className="w-10 absolute bottom-6 right-6 opacity-90"
-        />
       </div>
     </div>
   );

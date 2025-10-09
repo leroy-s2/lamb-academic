@@ -1,8 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useAtom } from 'jotai';
-import { accessTokenAtom, refreshTokenAtom, userAtom } from '../../utils/atoms/authuser';
-import { loginUser } from '../../services/authService';
-import { useNavigate } from 'react-router-dom';
+import { useLogin } from './hooks';
 
 type SnackbarType = 'success' | 'error';
 
@@ -14,13 +11,8 @@ interface LoginFormProps {
 const LoginForm: React.FC<LoginFormProps> = ({ onSwitch, backgroundUrl }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({ email: '', password: '' });
-  const [loading, setLoading] = useState(false);
+  const { login, loading } = useLogin();
 
-  const [, setAccessToken] = useAtom(accessTokenAtom);
-  const [, setRefreshToken] = useAtom(refreshTokenAtom);
-  const [, setUser] = useAtom(userAtom);
-
-  const navigate = useNavigate();
   const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; type: SnackbarType }>({
     open: false,
     message: '',
@@ -29,13 +21,8 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSwitch, backgroundUrl }) => {
   const [showLoadingOverlay, setShowLoadingOverlay] = useState(false);
 
   useEffect(() => {
-    // Si tienes lógica de navegación con el token, ponla aquí
-    // Ejemplo: Si usas atoms en vez de window.location.href
-    // if (accessToken) {
-    //   setShowLoadingOverlay(true);
-    //   setTimeout(() => navigate('/portal'), 800);
-    // }
-  }, [navigate]);
+    // Lógica de inicialización si es necesaria
+  }, []);
 
   const triggerSnackbar = (message: string, type: SnackbarType = 'success') => {
     setSnackbar({ open: true, message, type });
@@ -46,33 +33,17 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSwitch, backgroundUrl }) => {
 
   const handleSubmit = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    setLoading(true);
-    try {
-      // Llama a la API
-      const response = await loginUser({
-        username: formData.email,
-        password: formData.password,
-      });
-
-      // Guarda en localStorage
-      localStorage.setItem('accessToken', response.accessToken);
-      localStorage.setItem('refreshToken', response.refreshToken);
-      localStorage.setItem('user', JSON.stringify(response.user));
-
-      // Guarda en Jotai
-      setAccessToken(response.accessToken);
-      setRefreshToken(response.refreshToken);
-      setUser(response.user);
-
-      triggerSnackbar('¡Inicio de sesión exitoso!', 'success');
-      setShowLoadingOverlay(true);
-
-      window.location.href = '/portal'; // recarga total
-    } catch (error: any) {
-      triggerSnackbar(error.message || 'Error al iniciar sesión', 'error');
-    } finally {
-      setLoading(false);
-    }
+    
+    await login(
+      { username: formData.email, password: formData.password },
+      () => {
+        triggerSnackbar('¡Inicio de sesión exitoso!', 'success');
+        setShowLoadingOverlay(true);
+      },
+      (error) => {
+        triggerSnackbar(error, 'error');
+      }
+    );
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
