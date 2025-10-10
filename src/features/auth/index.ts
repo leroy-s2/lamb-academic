@@ -1,7 +1,8 @@
 // Exportaciones públicas de la feature auth
-export { default as LoginForm } from './LoginForm';
-export { default as RegisterForm } from './RegisterForm';
-export { default as WelcomePage } from './bienbenida';
+// Re-exports desde `pages` para una entrada clara a los componentes principales
+export { default as LoginForm } from './pages/LoginPage';
+export { default as RegisterForm } from './pages/RegisterPage';
+export { default as WelcomePage } from './pages/WelcomePage';
 
 // Hooks
 export { useLogin } from './hooks';

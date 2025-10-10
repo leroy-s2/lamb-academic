@@ -11,7 +11,7 @@ const Header: React.FC = () => {
             <div className="bg-white rounded-full px-4 py-2 flex items-center gap-2">
               <div className="w-8 h-8 bg-slate-800 rounded-full flex items-center justify-center overflow-hidden">
                 <img
-                  src="https://play-lh.googleusercontent.com/wwlUrHm8DGnWtn5Ls4OQ5TfIJ1xwbNJIM7gmisXi2QjMGEVcNDp5KwmTem98hBONAXk=w600-h300-pc0xffffff-pd"
+                  src="https://res.cloudinary.com/df6m46xxz/image/upload/v1759970308/Captura_de_pantalla_2025-10-08_184715-removebg-preview_tkekck.png"
                   alt="Logo"
                   className="object-cover w-8 h-8"
                 />

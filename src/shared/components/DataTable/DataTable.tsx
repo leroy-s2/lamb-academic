@@ -18,6 +18,12 @@ export interface DataTableProps<T> {
   onEdit?: (item: T) => void;
   onDelete?: (item: T) => void;
   actions?: boolean;
+  // Editable row support
+  editable?: boolean;
+  editRowId?: string | number | null;
+  onStartEdit?: (item: T) => void;
+  onSave?: (item: T) => void | Promise<void>;
+  onCancel?: (item: T) => void;
 }
 
 export function DataTable<T extends { id: string | number }>({
@@ -31,6 +37,11 @@ export function DataTable<T extends { id: string | number }>({
   onEdit,
   onDelete,
   actions = true,
+  editable = false,
+  editRowId = null,
+  onStartEdit,
+  onSave,
+  onCancel,
 }: DataTableProps<T>) {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortColumn, setSortColumn] = useState<keyof T | null>(null);
@@ -159,45 +170,106 @@ export function DataTable<T extends { id: string | number }>({
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {paginatedData.map((item) => (
-              <tr key={item.id} className="hover:bg-gray-50">
-                {columns.map((column) => (
-                  <td key={String(column.key)} className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {column.render
-                      ? column.render(item[column.key], item)
-                      : String(item[column.key] || '')
-                    }
-                  </td>
-                ))}
-                {actions && (onEdit || onDelete) && (
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex space-x-2">
-                      {onEdit && (
-                        <button
-                          onClick={() => onEdit(item)}
-                          className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
-                        >
-                          <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L4.707 14.293a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168L12.146.146zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293L12.793 5.5zM9.854 8.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708-.708l3-3a.5.5 0 0 1 .708 0z"/>
-                          </svg>
-                        </button>
+            {paginatedData.map((item) => {
+              const isEditing = editable && editRowId !== null && String(editRowId) === String(item.id);
+              return (
+                <tr key={item.id} className="hover:bg-gray-50">
+                  {columns.map((column) => (
+                    <td key={String(column.key)} className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {isEditing && !column.render ? (
+                        // editable input for basic types
+                        (() => {
+                          const val = item[column.key] as any;
+                          if (typeof val === 'string' || typeof val === 'number' || val === undefined) {
+                            return (
+                              <input
+                                defaultValue={val ?? ''}
+                                data-key={String(column.key)}
+                                className="w-full border px-2 py-1 rounded"
+                                // note: value is read on save via DOM attrs
+                              />
+                            );
+                          }
+                          // fallback to string
+                          return (
+                            <input
+                              defaultValue={String(val ?? '')}
+                              data-key={String(column.key)}
+                              className="w-full border px-2 py-1 rounded"
+                            />
+                          );
+                        })()
+                      ) : column.render ? (
+                        column.render(item[column.key], item)
+                      ) : (
+                        String(item[column.key] || '')
                       )}
-                      {onDelete && (
-                        <button
-                          onClick={() => onDelete(item)}
-                          className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
-                        >
-                          <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
-                            <path fillRule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
-                          </svg>
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
+                    </td>
+                  ))}
+                  {actions && (onEdit || onDelete || editable) && (
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <div className="flex space-x-2 items-center">
+                        {isEditing ? (
+                          <>
+                            <button
+                              onClick={async (e) => {
+                                // collect inputs from the row
+                                const tr = (e.currentTarget as HTMLButtonElement).closest('tr');
+                                if (!tr) return;
+                                const inputs = Array.from(tr.querySelectorAll('input')) as HTMLInputElement[];
+                                const updated: any = { ...item };
+                                inputs.forEach((inp) => {
+                                  const key = inp.getAttribute('data-key') as keyof T;
+                                  // try to infer boolean for "status"
+                                  const raw = inp.value;
+                                  updated[key] = raw;
+                                });
+                                if (onSave) {
+                                  await onSave(updated);
+                                }
+                              }}
+                              className="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600"
+                            >
+                              Guardar
+                            </button>
+                            <button
+                              onClick={() => onCancel && onCancel(item)}
+                              className="bg-gray-200 text-gray-700 px-3 py-1 rounded hover:bg-gray-300"
+                            >
+                              Cancelar
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            {editable && onStartEdit && (
+                              <button
+                                onClick={() => onStartEdit(item)}
+                                className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50"
+                              >
+                                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                  <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L4.707 14.293a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168L12.146.146zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293L12.793 5.5zM9.854 8.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708-.708l3-3a.5.5 0 0 1 .708 0z"/>
+                                </svg>
+                              </button>
+                            )}
+                            {onDelete && (
+                              <button
+                                onClick={() => onDelete(item)}
+                                className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
+                              >
+                                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                  <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                                  <path fillRule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                                </svg>
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
