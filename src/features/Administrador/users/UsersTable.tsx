@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { DataTable } from '../../../../shared/components';
-import type { Column } from '../../../../shared/components';
+import { DataTable } from '../../../shared/components';
+import type { Column } from '../../../shared/components';
 
 // Tipos para los usuarios
 export interface User {
