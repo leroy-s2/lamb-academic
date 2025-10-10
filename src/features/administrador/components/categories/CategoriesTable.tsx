@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { DataTable } from '../../../shared/components';
-import type { Column } from '../../../shared/components';
-import { categoriesService } from '../services/categoriesService';
+import { DataTable } from '../../../../shared/components';
+import type { Column } from '../../../../shared/components';
+import { categoriesService } from '../../services/categoriesService';
 
 // Tipos para las categorías
 export interface Category {

@@ -1,1 +1,1 @@
-export { default } from '../bienbenida';
+export { default } from '../components/bienbenida';

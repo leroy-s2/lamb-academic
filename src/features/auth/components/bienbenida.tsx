@@ -1,5 +1,5 @@
-import { useAppSelector } from '../../redux/hooks';
-import { logout } from './services'; // Usar servicio de la feature auth
+import { useAppSelector } from '../../../redux/hooks';
+import { logout } from '../services'; // Usar servicio de la feature auth
 import { useNavigate } from 'react-router-dom';
 
 const icons = [

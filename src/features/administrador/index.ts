@@ -1,2 +1,2 @@
-export * from './categories';
-export * from './users';
+export * from './components/categories';
+export * from './components/users';
