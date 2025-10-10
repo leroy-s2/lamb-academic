@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Mail, Lock, User, Phone, Eye, EyeOff, UserCheck } from 'lucide-react';
-import { registerUser } from '../../shared/services/userService';
+import { registerUser } from '../../../shared/services/userService';
 
 const countryCodes = [
   { code: '+51', label: 'Perú' },

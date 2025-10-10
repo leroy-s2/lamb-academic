@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 const icons = [
   {
     label: 'TABLA Categorias(prueba)',
-    route: '/admin/categories',
+    route: '/portal/categories',
     svg: (
       <svg width={60} height={60} fill="none" viewBox="0 0 60 60">
         <rect width="60" height="60" rx="8" fill="none" />

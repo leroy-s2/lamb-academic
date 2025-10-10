@@ -2,7 +2,7 @@
 import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import { LandingPage } from '../features/landing';
 import { LoginForm, RegisterForm, WelcomePage } from '../features/auth';
-import { CategoriesPage, UsersPage } from '../features/Administrador';
+import { CategoriesPage, UsersPage } from '../features/administrador';
 import { useInitializeAuth } from '../hooks/useInitializeAuth';
 import { useTokenRefresh } from '../hooks/useTokenRefresh';
 import ProtectedRoute from './ProtectedRoute';
@@ -49,7 +49,7 @@ export default function AppRoutes() {
           }
         />
         <Route
-          path="/admin/categories"
+          path="/portal/categories"
           element={
             <ProtectedRoute>
               <CategoriesPage />
@@ -57,7 +57,7 @@ export default function AppRoutes() {
           }
         />
         <Route
-          path="/admin/users"
+          path="/portal/users"
           element={
             <ProtectedRoute>
               <UsersPage />
