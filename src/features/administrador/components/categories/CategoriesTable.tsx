@@ -128,27 +128,21 @@ export default function CategoriesTable() {
   const handleSave = async (item: any) => {
     try {
       setLoading(true);
+      const payload = {
+        name: item.name || '',
+        description: item.description || '',
+        active: item.status === 'active' || item.active === true,
+      };
+
       if (String(item.id).startsWith('temp-')) {
-        const payload = {
-          name: item.name || '',
-          description: item.description || '',
-          active: item.status === 'active' || item.active === true,
-        };
-        const created = await categoriesService.create(payload);
-        setCategories((prev) => {
-          const rest = prev.filter((c) => !String(c.id).startsWith('temp-'));
-          const newCat = normalize(created);
-          return [newCat, ...rest];
-        });
+        // create then reload full list to ensure server canonical data (id, timestamps, relations)
+        await categoriesService.create(payload);
       } else {
-        const payload = {
-          name: item.name,
-          description: item.description,
-          active: item.status === 'active' || item.active === true,
-        };
-        const updated = await categoriesService.update(item.id, payload);
-        setCategories((prev) => prev.map((c) => (String(c.id) === String(item.id) ? normalize(updated) : c)));
+        await categoriesService.update(item.id, payload);
       }
+
+      // Refresh list from server to avoid inconsistencies that require a manual navigation refresh
+      await loadCategories();
       setEditRowId(null);
     } catch (err: any) {
       const message = err?.message ?? 'Error guardando categoría';

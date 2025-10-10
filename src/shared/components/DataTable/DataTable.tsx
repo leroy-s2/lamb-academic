@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 export interface Column<T> {
   key: keyof T;
@@ -18,6 +18,10 @@ export interface DataTableProps<T> {
   onEdit?: (item: T) => void;
   onDelete?: (item: T) => void;
   actions?: boolean;
+  /** Optional callback invoked (debounced) when the search term changes. Useful for server-side search. */
+  onSearch?: (query: string) => void;
+  /** Row ids that are currently being saved/created on the server; DataTable can show a spinner */
+  savingIds?: Array<string | number>;
   // Editable row support
   editable?: boolean;
   editRowId?: string | number | null;
@@ -37,6 +41,8 @@ export function DataTable<T extends { id: string | number }>({
   onEdit,
   onDelete,
   actions = true,
+  onSearch,
+  savingIds = [],
   editable = false,
   editRowId = null,
   onStartEdit,
@@ -47,15 +53,25 @@ export function DataTable<T extends { id: string | number }>({
   const [sortColumn, setSortColumn] = useState<keyof T | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [currentPage, setCurrentPage] = useState(1);
+  // Debounce searchTerm -> call optional onSearch prop
+  useEffect(() => {
+    if (!onSearch) return;
+    const handle = setTimeout(() => {
+      try {
+        onSearch(searchTerm);
+      } catch (e) {
+        // swallow handler errors to avoid crashing table
+      }
+    }, 300);
+    return () => clearTimeout(handle);
+  }, [searchTerm, onSearch]);
 
-  // Filtrar datos
+  
+  const lower = searchTerm.toLowerCase();
   const filteredData = data.filter((item) =>
     columns.some((column) => {
-      const value = item[column.key];
-      return value
-        ?.toString()
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase());
+      const raw = item[column.key] as any;
+      return String(raw ?? '').toLowerCase().includes(lower);
     })
   );
 
@@ -180,6 +196,20 @@ export function DataTable<T extends { id: string | number }>({
                         // editable input for basic types
                         (() => {
                           const val = item[column.key] as any;
+                          // special-case 'status' key to render a select for booleans/flags
+                          if (String(column.key) === 'status') {
+                            return (
+                              <select
+                                defaultValue={val ?? 'active'}
+                                data-key={String(column.key)}
+                                className="w-full border px-2 py-1 rounded"
+                              >
+                                <option value="active">Activo</option>
+                                <option value="inactive">Inactivo</option>
+                              </select>
+                            );
+                          }
+
                           if (typeof val === 'string' || typeof val === 'number' || val === undefined) {
                             return (
                               <input
@@ -213,20 +243,16 @@ export function DataTable<T extends { id: string | number }>({
                           <>
                             <button
                               onClick={async (e) => {
-                                // collect inputs from the row
                                 const tr = (e.currentTarget as HTMLButtonElement).closest('tr');
                                 if (!tr) return;
-                                const inputs = Array.from(tr.querySelectorAll('input')) as HTMLInputElement[];
+                                const elems = Array.from(tr.querySelectorAll('input, select')) as HTMLElement[];
                                 const updated: any = { ...item };
-                                inputs.forEach((inp) => {
-                                  const key = inp.getAttribute('data-key') as keyof T;
-                                  // try to infer boolean for "status"
-                                  const raw = inp.value;
-                                  updated[key] = raw;
+                                elems.forEach((el) => {
+                                  const key = el.getAttribute('data-key') as keyof T;
+                                  const val = (el as HTMLInputElement).value;
+                                  updated[key] = val;
                                 });
-                                if (onSave) {
-                                  await onSave(updated);
-                                }
+                                if (onSave) await onSave(updated);
                               }}
                               className="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600"
                             >
@@ -261,6 +287,15 @@ export function DataTable<T extends { id: string | number }>({
                                   <path fillRule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
                                 </svg>
                               </button>
+                            )}
+
+                            {savingIds && savingIds.some((id) => String(id) === String(item.id)) && (
+                              <div className="ml-2 inline-flex items-center" title="Guardando...">
+                                <svg className="animate-spin h-4 w-4 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                </svg>
+                              </div>
                             )}
                           </>
                         )}
