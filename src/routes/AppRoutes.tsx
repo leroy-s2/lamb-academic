@@ -2,7 +2,7 @@
 import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import { LandingPage } from '../features/landing';
 import { LoginForm, RegisterForm, WelcomePage } from '../features/auth';
-import { CategoriesPage, UsersPage } from '../features/administrador';
+import { CategoriesPage, UsersPage, ImagenInstitucionalPage } from '../features/administrador';
 import { useInitializeAuth } from '../hooks/useInitializeAuth';
 import { useTokenRefresh } from '../hooks/useTokenRefresh';
 import ProtectedRoute from './ProtectedRoute';
@@ -61,6 +61,14 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute>
               <UsersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/portal/InstitutionalImage"
+          element={
+            <ProtectedRoute>
+              <ImagenInstitucionalPage />
             </ProtectedRoute>
           }
         />

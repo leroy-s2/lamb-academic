@@ -3,7 +3,7 @@ import { UsersTable } from '../components/users/index';
 
 export default function UsersPage() {
   return (
-    <DashboardLayout title="Gestión de Usuarios">
+    <DashboardLayout>
       <div className="p-6">
         <UsersTable />
       </div>

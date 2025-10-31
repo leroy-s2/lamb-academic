@@ -20,6 +20,16 @@ interface MenuItem {
 
 const menuItems: MenuItem[] = [
   {
+    id: 'Imagen',
+    label: 'Imagen Institucional',
+    route: '/portal/InstitutionalImage',
+    icon: (
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z" />
+      </svg>
+    ),
+  },
+  {
     id: 'categories',
     label: 'Categorías',
     route: '/portal/categories',
@@ -41,11 +51,11 @@ const menuItems: MenuItem[] = [
   },
 ];
 
-export default function DashboardLayout({ 
-  children, 
+export default function DashboardLayout({
+  children,
   title,
   showBackButton = false,
-  onBack 
+  onBack
 }: DashboardLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -60,8 +70,8 @@ export default function DashboardLayout({
 
   const avatarUrl = user
     ? `https://ui-avatars.com/api/?name=${encodeURIComponent(
-        `${user.firstName ?? ''} ${user.lastName ?? ''}`
-      )}&background=173a6b&color=fff&size=128`
+      `${user.firstName ?? ''} ${user.lastName ?? ''}`
+    )}&background=173a6b&color=fff&size=128`
     : 'https://ui-avatars.com/api/?name=UPeU&background=173a6b&color=fff&size=128';
 
   const handleMenuClick = (route: string) => {
@@ -75,8 +85,10 @@ export default function DashboardLayout({
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    // CAMBIO 1: h-screen y overflow-hidden
+    <div className="h-screen bg-gray-50 flex overflow-hidden">
       {/* Sidebar */}
+      {/* Aseguramos que el sidebar también tenga scroll interno si el menú es muy largo */}
       <div className={`bg-[#232F3E] transition-all duration-300 ${isSidebarOpen ? 'w-64' : 'w-16'} flex flex-col`}>
         {/* Logo Section */}
         <div className="p-4 border-b border-gray-600">
@@ -94,18 +106,17 @@ export default function DashboardLayout({
           </div>
         </div>
 
-        {/* Menu Items */}
-        <nav className="flex-1 mt-6">
+        {/* Menu Items (con scroll si es necesario) */}
+        <nav className="flex-1 mt-6 overflow-y-auto overflow-x-hidden">
           <div className="px-3 space-y-2">
             {menuItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => handleMenuClick(item.route)}
-                className={`w-full flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-colors ${
-                  location.pathname === item.route
+                className={`w-full flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-colors ${location.pathname === item.route
                     ? 'bg-yellow-400 text-[#232F3E]'
                     : 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                }`}
+                  }`}
               >
                 <span className="flex-shrink-0">{item.icon}</span>
                 {isSidebarOpen && (
@@ -134,9 +145,10 @@ export default function DashboardLayout({
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col">
-        {/* Top Bar */}
-        <header className="bg-white shadow-sm border-b border-gray-200 h-16">
+      {/* CAMBIO 2: overflow-hidden */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Top Bar (Fijo) */}
+        <header className="bg-white shadow-sm border-b border-gray-200 h-16 flex-shrink-0">
           <div className="h-full px-6 flex items-center justify-between">
             {/* Left Section - User Info */}
             <div className="flex items-center space-x-4">
@@ -218,7 +230,7 @@ export default function DashboardLayout({
                   Volver
                 </button>
               )}
-              
+
               {title && (
                 <h1 className="text-lg font-semibold text-gray-900">{title}</h1>
               )}
@@ -227,14 +239,15 @@ export default function DashboardLayout({
 
           {/* Overlay for closing dropdown */}
           {isUserMenuOpen && (
-            <div 
-              className="fixed inset-0 z-40" 
+            <div
+              className="fixed inset-0 z-40"
               onClick={() => setIsUserMenuOpen(false)}
             />
           )}
         </header>
 
-        {/* Content Area */}
+        {/* Content Area (Scrollable) */}
+        {/* Esta sección ahora es la única que puede hacer scroll */}
         <main className="flex-1 overflow-auto">
           {children}
         </main>

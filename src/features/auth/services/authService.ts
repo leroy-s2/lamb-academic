@@ -1,5 +1,6 @@
 import type { ApiResponse } from '../../../shared/types';
 import type { LoginRequest, LoginResponseData } from '../types';
+import { api } from '../../../shared/services/http';
 
 function extractFriendlyMessageFromText(text: string): string {
 
@@ -25,49 +26,30 @@ function extractFriendlyMessageFromText(text: string): string {
 }
 
 export async function loginUser(credentials: LoginRequest): Promise<LoginResponseData> {
-  const response = await fetch('http://localhost:8080/api/v1/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(credentials),
-  });
-  
-  if (!response.ok) {
-    const text = await response.text();
-    const friendly = extractFriendlyMessageFromText(text);
+  try {
+    const response = await api.post<ApiResponse<LoginResponseData>>('/v1/auth/login', credentials);
+    return response.data.data;
+  } catch (error: any) {
+    const friendly = extractFriendlyMessageFromText(error?.response?.data || error?.message || String(error));
     throw new Error(friendly);
   }
-  
-  const result: ApiResponse<LoginResponseData> = await response.json();
-  return result.data;
 }
 
 export async function refreshToken(refreshToken: string): Promise<LoginResponseData> {
-  const response = await fetch('http://localhost:8080/api/v1/auth/refresh', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refreshToken }),
-  });
-  
-  if (!response.ok) {
-    const text = await response.text();
-    const friendly = extractFriendlyMessageFromText(text);
+  try {
+    const response = await api.post<ApiResponse<LoginResponseData>>('/v1/auth/refresh', { refreshToken });
+    return response.data.data;
+  } catch (error: any) {
+    const friendly = extractFriendlyMessageFromText(error?.response?.data || error?.message || String(error));
     throw new Error(friendly);
   }
-
-  const result: ApiResponse<LoginResponseData> = await response.json();
-  return result.data;
 }
 
 export async function logout(refreshToken: string): Promise<void> {
-  const response = await fetch('http://localhost:8080/api/v1/auth/logout', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refreshToken }),
-  });
-  
-  if (!response.ok) {
-    const text = await response.text();
-    const friendly = extractFriendlyMessageFromText(text);
+  try {
+    await api.post('/v1/auth/logout', { refreshToken });
+  } catch (error: any) {
+    const friendly = extractFriendlyMessageFromText(error?.response?.data || error?.message || String(error));
     throw new Error(friendly);
   }
 }

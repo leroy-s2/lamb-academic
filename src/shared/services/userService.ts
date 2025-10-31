@@ -1,3 +1,4 @@
+import { api } from './http';
 export interface UserRegistrationData {
   username: string;
   email: string;
@@ -9,22 +10,16 @@ export interface UserRegistrationData {
 }
 
 export async function registerUser(userData: UserRegistrationData): Promise<any> {
-  const response = await fetch('http://localhost:8080/api/v1/auth/register', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
+  try {
+    const payload = {
       ...userData,
       role: userData.role || 'ADMIN',
       status: 'ACTIVE'
-    })
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
+    };
+    const response = await api.post('/v1/auth/register', payload);
+    return response.data;
+  } catch (error: any) {
+    const errorText = error?.response?.data || error?.message || String(error);
     throw new Error(`Error al registrar usuario: ${errorText}`);
   }
-
-  return await response.json();
 }
